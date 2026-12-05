@@ -70,6 +70,7 @@ def complementary_filter(gyro: np.ndarray, accel: np.ndarray, dt: float,
 def kalman_1axis(rate: np.ndarray, angle_meas: np.ndarray, dt: float,
                  q_angle: float = 1e-3, q_bias: float = 1e-4,
                  r_meas: float = 0.03) -> tuple[np.ndarray, np.ndarray]:
+    
     """Kalman filter for ONE axis. Estimates the angle AND the gyro bias.
 
     rate:       (N,) gyro rate for this axis, rad/s (bias included)
