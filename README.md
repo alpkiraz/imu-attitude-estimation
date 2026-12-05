@@ -3,7 +3,7 @@
 Estimating roll and pitch from a simulated 6-axis IMU (gyroscope + accelerometer),
 comparing a complementary filter and a Kalman filter against known ground truth.
 
-> Work in progress: C++ port next.
+> Work in progress: continuous integration next.
 
 ## Plan
 
@@ -12,7 +12,7 @@ comparing a complementary filter and a Kalman filter against known ground truth.
 - [x] Complementary filter
 - [x] Kalman filter (roll/pitch + gyro bias)
 - [x] Comparison and tuning (RMSE vs. ground truth)
-- [ ] C++ port of the filter core, verified against the Python version
+- [x] C++ port of the filter core, verified against the Python version
 
 ## Results
 
@@ -36,6 +36,24 @@ Reproduce: `python -m scripts.compare_filters` (writes `results_compare.png`).
 **Limits.** All data is simulated: Gaussian noise, a constant gyro bias, yaw held
 at zero. Pitch uses the body rate q directly instead of the exact Euler-rate
 conversion, which is a small-angle simplification. Real sensor data is the next test.
+
+## C++ port
+
+`cpp/` holds the Kalman filter as a C++17 class (`Kalman1D`) that processes one
+sample per `step()` call, the way it would run on a device. It has no
+dependencies: the 2x2 covariance is written out as four numbers.
+
+`tests/test_cpp_port.py` feeds the same 6000 samples to both versions. With the
+default and the tuned settings, the largest difference between the C++ and
+Python outputs is about 1e-15 rad (floating-point rounding); the test requires
+below 1e-9.
+
+```bash
+cmake -S cpp -B cpp/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build cpp/build
+ctest --test-dir cpp/build --output-on-failure
+pytest            # includes the C++ vs Python check
+```
 
 ## Setup
 
