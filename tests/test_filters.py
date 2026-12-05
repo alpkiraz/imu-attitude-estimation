@@ -2,8 +2,8 @@
 
 import numpy as np
 
-from src.filters import accel_angles, complementary_filter
-from src.imu_sim import ideal_config, simulate
+from src.filters import accel_angles, complementary_filter, kalman_1axis, kalman_filter
+from src.imu_sim import SimConfig, ideal_config, simulate
 from src.metrics import rmse_deg
 
 
@@ -47,3 +47,33 @@ def test_complementary_alpha_extremes():
     # alpha = 0 means "trust only the accelerometer".
     roll_cf, _ = complementary_filter(d.gyro, d.accel, d.dt, alpha=0.0)
     assert np.allclose(roll_cf, roll_acc)
+
+
+# ---- Task 3: Kalman filter -----------------------------------------------
+
+def test_kalman_tracks_truth_and_finds_bias_without_noise():
+    # No noise, no disturbances, only a constant gyro bias on roll.
+    d = simulate(ideal_config(gyro_bias=(0.02, 0.0, 0.0)))
+    roll_acc, _ = accel_angles(d.accel)
+    angle, bias = kalman_1axis(d.gyro[:, 0], roll_acc, d.dt)
+    assert np.max(np.abs(angle - d.roll_true)) < 2e-3
+    assert np.isclose(bias[-1000:].mean(), 0.02, atol=1e-3)
+
+
+def test_kalman_estimates_gyro_bias_with_noise():
+    d = simulate()  # true bias: roll 0.02, pitch -0.015 rad/s
+    roll_acc, pitch_acc = accel_angles(d.accel)
+    _, bias_roll = kalman_1axis(d.gyro[:, 0], roll_acc, d.dt)
+    _, bias_pitch = kalman_1axis(d.gyro[:, 1], pitch_acc, d.dt)
+    assert np.isclose(bias_roll[-1000:].mean(), 0.02, atol=2e-3)
+    assert np.isclose(bias_pitch[-1000:].mean(), -0.015, atol=2e-3)
+
+
+def test_kalman_beats_complementary():
+    for seed in (42, 1, 2):
+        d = simulate(SimConfig(seed=seed))
+        roll_cf, pitch_cf = complementary_filter(d.gyro, d.accel, d.dt)
+        roll_kf, pitch_kf = kalman_filter(d.gyro, d.accel, d.dt)
+        assert roll_kf.shape == d.roll_true.shape
+        assert rmse_deg(roll_kf, d.roll_true) < rmse_deg(roll_cf, d.roll_true)
+        assert rmse_deg(pitch_kf, d.pitch_true) < rmse_deg(pitch_cf, d.pitch_true)
