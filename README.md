@@ -1,9 +1,10 @@
 # IMU Attitude Estimation
 
+[![tests](https://github.com/alpkiraz/imu-attitude-estimation/actions/workflows/ci.yml/badge.svg)](https://github.com/alpkiraz/imu-attitude-estimation/actions/workflows/ci.yml)
+
 Estimating roll and pitch from a simulated 6-axis IMU (gyroscope + accelerometer),
 comparing a complementary filter and a Kalman filter against known ground truth.
 
-> Work in progress: continuous integration next.
 
 ## Plan
 
@@ -52,8 +53,14 @@ below 1e-9.
 cmake -S cpp -B cpp/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build cpp/build
 ctest --test-dir cpp/build --output-on-failure
-pytest            # includes the C++ vs Python check
+python -m pytest  # includes the C++ vs Python check
 ```
+
+## Continuous integration
+
+Every push runs `.github/workflows/ci.yml` on GitHub Actions (Ubuntu): it builds
+the C++ code, runs the C++ tests, then all Python tests, including the C++ vs
+Python check.
 
 ## Setup
 
@@ -61,7 +68,7 @@ pytest            # includes the C++ vs Python check
 python -m venv .venv
 .venv\Scripts\activate        # Windows
 pip install -r requirements.txt
-pytest
+python -m pytest
 python -m scripts.explore_sim
 python -m scripts.compare_filters
 ```

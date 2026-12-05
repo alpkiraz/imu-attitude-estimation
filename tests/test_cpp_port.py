@@ -1,8 +1,11 @@
 """The C++ filter must give the same numbers as the Python one.
 
 Build the C++ code first (see README), otherwise this test is skipped.
+On CI (where the CI environment variable is set) a missing build is a
+failure instead, so the check can never be skipped silently.
 """
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -26,12 +29,14 @@ def run_cpp(rate, angle_meas, dt, q_angle, q_bias, r_meas):
     return data[:, 0], data[:, 1]
 
 
-@pytest.mark.skipif(CLI is None, reason="C++ not built: cmake --build cpp/build")
+@pytest.mark.skipif(CLI is None and not os.environ.get("CI"),
+                    reason="C++ not built: cmake --build cpp/build")
 @pytest.mark.parametrize("params", [
     (1e-3, 1e-4, 0.03),   # default settings
     (1e-5, 1e-3, 1.0),    # tuned settings from scripts/compare_filters.py
 ])
 def test_cpp_matches_python(params):
+    assert CLI is not None, "C++ CLI not built: run cmake --build cpp/build"
     d = simulate()
     roll_acc, _ = accel_angles(d.accel)
     rate = d.gyro[:, 0]
