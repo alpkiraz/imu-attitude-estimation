@@ -44,4 +44,24 @@ def complementary_filter(gyro: np.ndarray, accel: np.ndarray, dt: float,
     simplification; we will discuss its error together).
     Start from the accel-only angle at k = 0.
     """
-    raise NotImplementedError("Task 2: write complementary_filter")
+       # 1. İvmeölçer açılarını Görev 1'deki fonksiyonunla hesapla
+    roll_acc, pitch_acc = accel_angles(accel)
+
+    # 2. Sonuçlar için boş diziler hazırla
+    n = len(gyro)
+    roll = np.zeros(n)
+    pitch = np.zeros(n)
+
+    # 3. Başlangıç: ilk adımda ivmeölçere güven
+    roll[0] = roll_acc[0]
+    pitch[0] = pitch_acc[0]
+
+    # 4. Her adımda filtreyi uygula
+    for k in range(1, n):
+        p = gyro[k, 0]    # roll hızı
+        q = gyro[k, 1]  # pitch hızı
+
+        roll[k] = alpha * (roll[k - 1] + p * dt) + (1 - alpha) * roll_acc[k]
+        pitch[k] = alpha * (pitch[k-1] +  q * dt) + (1 - alpha) * pitch_acc[k]
+
+    return roll, pitch
